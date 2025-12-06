@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Zambare Tracker</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,sans-serif}
+    body{background:#f4f5f8;color:#222;height:100vh;display:flex;justify-content:center;align-items:center}
+    .app{width:100%;height:100%;display:flex}
+    .hidden{display:none!important}
+    button{border:none;cursor:pointer;border-radius:4px;padding:7px 12px;font-size:14px;font-weight:500}
+    .btn-primary{background:#4c6fff;color:#fff}
+    .btn-secondary{background:#eee;color:#444}
+    /* Page 1 – welcome */
+    .center-card{
+      max-width:420px;margin:0 auto;background:#fff;border-radius:10px;
+      box-shadow:0 4px 18px rgba(0,0,0,.08);padding:24px;text-align:center
+    }
+    .center-card h1{font-size:26px;margin-bottom:6px}
+    .center-card p{font-size:14px;color:#666;margin-bottom:16px}
+    /* Layout for pages 2–3 */
+    .layout{display:flex;width:100%;height:100%}
+    .sidebar{width:260px;background:#fff;border-right:1px solid #ddd;overflow-y:auto;padding:12px}
+    .sidebar h2{font-size:18px;margin-bottom:4px}
+    .sidebar p{font-size:11px;color:#666;margin-bottom:8px}
+    .year-select label{font-size:12px;color:#555}
+    .year-select select{width:100%;margin-top:2px;padding:5px 6px;font-size:13px}
+    .month-label{margin:8px 0 4px;font-size:12px;text-transform:uppercase;color:#777}
+    .book-list{list-style:none}
+    .book{background:#f7f8fb;padding:8px 10px;margin-bottom:6px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border:1px solid transparent;font-size:13px}
+    .book span:first-child{font-weight:500}
+    .book .total{font-weight:600}
+    .book.income .total{color:#0a8f3c}
+    .book.expense .total{color:#c62828}
+    .book.saving .total{color:#1565c0}
+    .book.active{border-color:#4c6fff;background:#e8ecff}
+    .main{flex:1;display:flex;flex-direction:column;padding:16px}
+    .header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .header h1{font-size:20px}
+    .badge{padding:4px 8px;border-radius:999px;font-size:12px;text-transform:uppercase}
+    .badge.income{background:#e6f7ec;color:#0a8f3c}
+    .badge.expense{background:#fdecea;color:#c62828}
+    .badge.saving{background:#e3f2fd;color:#1565c0}
+    .summary{display:flex;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+    .summary-card{background:#fff;padding:10px 12px;border-radius:8px;min-width:150px;box-shadow:0 1px 2px rgba(0,0,0,.04);font-size:13px}
+    .summary-card .label{color:#777;margin-bottom:4px}
+    .summary-card .value{font-size:18px;font-weight:600}
+    .summary-card.income .value{color:#0a8f3c}
+    .summary-card.expense .value{color:#c62828}
+    .summary-card.balance .value{color:#1565c0}
+    .content{display:flex;gap:16px;flex:1;min-height:0}
+    .form-panel,.table-panel{background:#fff;border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.04);padding:12px}
+    .form-panel{width:280px}
+    .form-panel h3{font-size:15px;margin-bottom:8px}
+    .form-group{margin-bottom:8px;font-size:13px}
+    .form-group label{display:block;margin-bottom:2px;color:#555}
+    .form-group input,.form-group textarea,.form-group select{width:100%;padding:6px 8px;border-radius:4px;border:1px solid #ccc;font-size:13px}
+    .form-group textarea{resize:vertical;min-height:50px}
+    .table-panel{flex:1;display:flex;flex-direction:column;min-width:0}
+    .table-panel h3{font-size:15px;margin-bottom:8px}
+    .filters{display:flex;gap:8px;align-items:center;margin-bottom:8px;font-size:12px;flex-wrap:wrap}
+    .filters select{padding:4px 6px;font-size:12px}
+    .export-buttons{margin-left:auto;display:flex;gap:6px}
+    .export-buttons button{font-size:11px;padding:5px 8px}
+    table{width:100%;border-collapse:collapse;font-size:13px}
+    thead{background:#f7f8fb;position:sticky;top:0;z-index:1}
+    th,td{padding:8px 6px;border-bottom:1px solid:#eee;text-align:left}
+    tbody tr:nth-child(even){background:#fafbff}
+    .amount-positive{color:#0a8f3c;font-weight:600}
+    .amount-negative{color:#c62828;font-weight:600}
+    .amount-saving{color:#1565c0;font-weight:600}
+    .actions button{padding:3px 6px;margin-left:4px;font-size:11px}
+    .empty-state{font-size:13px;color:#777;padding:12px 0}
+    .table-wrapper{overflow-y:auto;flex:1}
+    @media (max-width:900px){
+      body{align-items:stretch}
+      .app{flex-direction:column}
+      .layout{flex-direction:column}
+      .sidebar{width:100%;height:260px;border-right:none;border-bottom:1px solid #ddd}
+      .main{height:calc(100vh - 260px)}
+      .content{flex-direction:column}
+      .form-panel{width:100%}
+    }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- PAGE 1: Welcome -->
+  <section id="pageWelcome" class="page">
+    <div class="center-card">
+      <h1>Zambare Tracker</h1>
+      <p>Track your business income, expenses, and savings year by year.</p>
+      <button class="btn-primary" id="goToYearPage">Start</button>
+    </div>
+  </section>
+
+  <!-- PAGE 2 + 3: Year selection + 36 books -->
+  <section id="pageTracker" class="page hidden">
+    <div class="layout">
+      <aside class="sidebar">
+        <h2>Choose Business Year</h2>
+        <p>Select a year. Each year has 36 books (Income, Expense, Saving for every month).</p>
+        <div class="year-select">
+          <label for="yearSelect">Business year</label>
+          <select id="yearSelect">
+            <option value="2024">Business 2024</option>
+            <option value="2025" selected>Business 2025</option>
+            <option value="2026">Business 2026</option>
+            <option value="2027">Business 2027</option>
+            <option value="2028">Business 2028</option>
+            <option value="2029">Business 2029</option>
+            <option value="2030">Business 2030</option>
+          </select>
+        </div>
+        <div id="bookContainer"></div>
+      </aside>
+
+      <main class="main">
+        <div class="header">
+          <div>
+            <h1 id="currentBookTitle">Select a book</h1>
+            <p id="currentBookSubtitle" style="font-size:12px;color:#666;margin-top:2px;">
+              Choose a year on the left, then open any month book.
+            </p>
+          </div>
+          <span id="currentBookBadge" class="badge" style="display:none;"></span>
+        </div>
+
+        <section class="summary">
+          <div class="summary-card income">
+            <div class="label">Total Income (all years)</div>
+            <div id="sumIncome" class="value">0</div>
+          </div>
+          <div class="summary-card expense">
+            <div class="label">Total Expense (all years)</div>
+            <div id="sumExpense" class="value">0</div>
+          </div>
+          <div class="summary-card balance">
+            <div class="label">Saving / Balance</div>
+            <div id="sumSaving" class="value">0</div>
+          </div>
+        </section>
+
+        <section class="content">
+          <div class="form-panel">
+            <h3>Add Entry</h3>
+            <p style="font-size:12px;color:#555;margin-bottom:8px;">Entries are stored for the selected year and book.</p>
+            <form id="entryForm">
+              <div class="form-group">
+                <label for="dateInput">Date</label>
+                <input type="date" id="dateInput" required />
+              </div>
+              <div class="form-group">
+                <label for="amountInput">Amount</label>
+                <input type="number" id="amountInput" step="0.01" required />
+              </div>
+              <div class="form-group">
+                <label for="modeInput">Mode</label>
+                <select id="modeInput">
+                  <option value="cash">Cash</option>
+                  <option value="online">Online</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="categoryInput">Category</label>
+                <input id="categoryInput" placeholder="Food, Rent, Travel, Salary, etc." />
+              </div>
+              <div class="form-group">
+                <label for="noteInput">Note</label>
+                <textarea id="noteInput" placeholder="Details"></textarea>
+              </div>
+              <button type="submit" class="btn-primary">Save Entry</button>
+            </form>
+            <button id="clearBookBtn" class="btn-secondary" style="margin-top:8px;width:100%;font-size:12px;">
+              Clear this book (year only)
+            </button>
+          </div>
+
+          <div class="table-panel">
+            <div style="display:flex;align-items:center;margin-bottom:6px;">
+              <h3>Entries</h3>
+              <div class="export-buttons">
+                <button id="exportBookBtn" class="btn-secondary">Export this book (CSV)</button>
+                <button id="exportYearBtn" class="btn-secondary">Export this year (CSV)</button>
+              </div>
+            </div>
+            <div class="filters">
+              <span>Filter:</span>
+              <select id="filterMode">
+                <option value="all">Mode: All</option>
+                <option value="cash">Cash only</option>
+                <option value="online">Online only</option>
+              </select>
+              <select id="filterCategory">
+                <option value="all">Category: All</option>
+              </select>
+              <button id="clearFiltersBtn" class="btn-secondary" style="font-size:11px;">Reset</button>
+            </div>
+            <div class="table-wrapper">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:90px;">Date</th>
+                    <th>Note</th>
+                    <th style="width:90px;">Mode</th>
+                    <th style="width:120px;">Category</th>
+                    <th style="width:100px;">Amount</th>
+                    <th style="width:90px;">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="entriesBody">
+                  <tr><td colspan="6" class="empty-state">Select a year and book.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </section>
+</div>
+
+<script>
+  const months = ["January","February","March","April","May","June",
+                  "July","August","September","October","November","December"];
+  const bookTypes = [
+    { key:"income", label:"Income" },
+    { key:"expense", label:"Expense" },
+    { key:"saving", label:"Saving" }
+  ];
+
+  let currentYear = 2025;
+  let currentBookKey = null;
+
+  const goToYearPageBtn = document.getElementById("goToYearPage");
+  const pageWelcome = document.getElementById("pageWelcome");
+  const pageTracker = document.getElementById("pageTracker");
+
+  const yearSelect = document.getElementById("yearSelect");
+  const bookContainer = document.getElementById("bookContainer");
+  const currentBookTitle = document.getElementById("currentBookTitle");
+  const currentBookSubtitle = document.getElementById("currentBookSubtitle");
+  const currentBookBadge = document.getElementById("currentBookBadge");
+  const sumIncome = document.getElementById("sumIncome");
+  const sumExpense = document.getElementById("sumExpense");
+  const sumSaving = document.getElementById("sumSaving");
+  const entriesBody = document.getElementById("entriesBody");
+  const entryForm = document.getElementById("entryForm");
+  const dateInput = document.getElementById("dateInput");
+  const amountInput = document.getElementById("amountInput");
+  const modeInput = document.getElementById("modeInput");
+  const categoryInput = document.getElementById("categoryInput");
+  const noteInput = document.getElementById("noteInput");
+  const clearBookBtn = document.getElementById("clearBookBtn");
+  const filterMode = document.getElementById("filterMode");
+  const filterCategory = document.getElementById("filterCategory");
+  const clearFiltersBtn = document.getElementById("clearFiltersBtn");
+  const exportBookBtn = document.getElementById("exportBookBtn");
+  const exportYearBtn = document.getElementById("exportYearBtn");
+
+  goToYearPageBtn.addEventListener("click", () => {
+    pageWelcome.classList.add("hidden");
+    pageTracker.classList.remove("hidden");
+    currentYear = parseInt(yearSelect.value,10);
+    renderBookList();
+    updateSummaryCards();
+  });
+
+  yearSelect.addEventListener("change", () => {
+    currentYear = parseInt(yearSelect.value,10);
+    currentBookKey = null;
+    renderBookList();
+    renderEntries();
+  });
+
+  function storageKey(year, bookKey){
+    return "zambare_v1_" + year + "_" + bookKey;
+  }
+
+  function loadEntries(year, bookKey){
+    const raw = localStorage.getItem(storageKey(year,bookKey));
+    if(!raw) return [];
+    try { const arr = JSON.parse(raw); return Array.isArray(arr)?arr:[]; }
+    catch { return []; }
+  }
+
+  function saveEntries(year, bookKey, entries){
+    localStorage.setItem(storageKey(year,bookKey), JSON.stringify(entries));
+  }
+
+  function formatAmount(n){
+    return Number(n).toLocaleString(undefined,{minimumFractionDigits:0,maximumFractionDigits:2});
+  }
+
+  function renderBookList(){
+    bookContainer.innerHTML = "";
+    months.forEach(m=>{
+      const label = document.createElement("div");
+      label.className="month-label";
+      label.textContent=m;
+      bookContainer.appendChild(label);
+
+      const ul=document.createElement("ul");
+      ul.className="book-list";
+
+      bookTypes.forEach(bt=>{
+        const li=document.createElement("li");
+        const bookKey = m.toLowerCase()+"_"+bt.key;
+        const entries = loadEntries(currentYear,bookKey);
+        const total = entries.reduce((a,e)=>a+Number(e.amount||0),0);
+
+        li.className="book "+bt.key+(bookKey===currentBookKey?" active":"");
+        li.dataset.bookKey=bookKey;
+
+        const left=document.createElement("span");
+        left.textContent=m+" "+bt.label;
+        const right=document.createElement("span");
+        right.className="total";
+        right.textContent= total?formatAmount(total):"0";
+
+        li.appendChild(left); li.appendChild(right);
+        li.addEventListener("click",()=>selectBook(bookKey,m,bt));
+        ul.appendChild(li);
+      });
+
+      bookContainer.appendChild(ul);
+    });
+  }
+
+  function selectBook(bookKey, monthName, bt){
+    currentBookKey=bookKey;
+    document.querySelectorAll(".book").forEach(el=>{
+      el.classList.toggle("active", el.dataset.bookKey===bookKey);
+    });
+
+    currentBookTitle.textContent = monthName+" "+bt.label+" — Business "+currentYear;
+    currentBookSubtitle.textContent = "Entries for "+monthName+" "+bt.label+" in Business "+currentYear+".";
+    currentBookBadge.style.display="inline-block";
+    currentBookBadge.textContent=bt.label;
+    currentBookBadge.className="badge "+bt.key;
+
+    dateInput.value = new Date().toISOString().split("T")[0];
+    filterMode.value="all";
+    filterCategory.value="all";
+    renderEntries();
+  }
+
+  function allEntriesCurrentBook(){
+    if(!currentBookKey) return [];
+    const arr = loadEntries(currentYear,currentBookKey).slice();
+    arr.sort((a,b)=>(a.date||"").localeCompare(b.date||""));
+    return arr;
+  }
+
+  function filteredEntries(){
+    const base = allEntriesCurrentBook();
+    const mVal = filterMode.value;
+    const cVal = filterCategory.value.toLowerCase();
+    return base.filter(e=>{
+      const okM = mVal==="all" ? true : (e.mode||"cash")===mVal;
+      const cat = (e.category||"").toLowerCase();
+      const okC = cVal==="all" ? true : cat===cVal;
+      return okM && okC;
+    });
